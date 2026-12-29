@@ -77,7 +77,7 @@ The scripts open no other connections and send nothing to Himion.
 
 **Data retention.** When a job finishes, the translated chunks, extracted book files, the source text copy and direct-mode batches are deleted. What is kept is `job.json` (input file path, file hash, settings), `status.json`, `progress.json`, `log.txt` and, if a CLI batch failed, `cli_failures.jsonl` with up to 2,000 characters of raw model output. A cancelled or unfinished job keeps everything so it can resume. Deleting `~/.dodari/` removes all of it, including the venv, NLTK data and Dodari's Codex login. Output files are yours and stay where they were written. How long Anthropic or OpenAI retain data is governed by your account with that provider.
 
-**Contact.** Himion Inc., [himion.com](https://himion.com), with@himion.com.
+**Contact.** Himion Inc., [finpin.himion.com](https://finpin.himion.com), with@himion.com.
 
 ## License
 

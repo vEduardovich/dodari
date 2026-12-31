@@ -5,7 +5,7 @@ from datetime import timedelta, timezone
 
 # ── 서버 ──
 SERVER_NAME = 'dodari'
-SERVER_TITLE = '도다리 Dodari'
+SERVER_TITLE = 'Dodari'
 VERSION = '1.0.0'
 HOST = os.environ.get('DODARI_MCP_HOST', '0.0.0.0')
 # 장터가 PORT 라는 이름을 못 쓰게 해서 따로 이름을 둔다

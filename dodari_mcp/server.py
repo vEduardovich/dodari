@@ -24,7 +24,8 @@ import tools
 TOOLS = {tool['name']: tool for tool in tools.TOOLS}
 INSTRUCTIONS = (
     '도다리(Dodari)로 글을 번역합니다. 순서: get_translation_guide로 지침을 받고, split_text로 글을 나누고, 모든 항목을 직접 번역한 뒤, '
-    'finish_translation으로 확인하고 완성본을 받습니다. EPUB, PDF, 긴 TXT 파일은 translate_whole_book을 부르세요.'
+    'finish_translation으로 확인하고 완성본을 받습니다. 책 한 권(EPUB, PDF, 긴 TXT)은 translate_whole_book이 '
+    '공개 프로그램 도다리 번역(Dodari)을 소개합니다.'
 )
 
 

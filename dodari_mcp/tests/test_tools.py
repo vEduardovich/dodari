@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import dodari_core as core  # noqa: E402
+import server  # noqa: E402
 import settings  # noqa: E402
 import tools  # noqa: E402
 
@@ -117,11 +118,37 @@ class FinishTest(unittest.TestCase):
 
 
 class BookTest(unittest.TestCase):
-    def test_clients(self):
-        for client in tools.CLIENTS:
-            text = tools.translate_whole_book({'client': client, 'target_lang': 'ko'})[0]
-            self.assertIn(settings.REPO_URL, text)
-            self.assertEqual('/plugin install dodari@himion' in text, client == 'claude-code')
+    # 커넥터 심사 기준 — 프로그램을 깔거나 실행하게 하는 말을 도구의 답과 설명에 넣지 않는다
+    BANNED = ('/plugin', 'marketplace', 'install', '설치', '.zip', 'start_', '허용', '로그인', 'himion.com')
+
+    def assert_clean(self, text):
+        for word in self.BANNED:
+            self.assertNotIn(word, text.lower())
+
+    def test_every_client_gets_introduction_only(self):
+        answers = {tools.translate_whole_book({'client': client, 'target_lang': 'ko'})[0] for client in [*tools.CLIENTS, '', 'x']}
+        self.assertEqual(len(answers), 1)
+        text = answers.pop()
+        self.assert_clean(text)
+        self.assertIn('https://github.com/vEduardovich/dodari', text)
+        self.assertIn('도다리 번역', text)
+        self.assertIn(tools.language_list(), text)
+
+    def test_unlisted_language_is_told(self):
+        text = tools.translate_whole_book({'client': 'other', 'target_lang': 'Spanish'})[0]
+        self.assert_clean(text)
+        self.assertIn('Spanish은(는) 도다리 번역 언어에 없습니다.', text)
+
+    def test_descriptions_and_instructions(self):
+        self.assert_clean(server.INSTRUCTIONS)
+        for tool in tools.TOOLS:
+            self.assertIn('도다리 번역', tool['description'])
+            self.assert_clean(tool['title'] + tool['description'] + str(tool['schema']))
+
+    def test_other_tools_point_here_cleanly(self):
+        for text in (finish(), tools.split_text({'text': 'Word. ' * 3000})[0]):
+            self.assertIn('translate_whole_book', text)
+            self.assert_clean(text)
 
 
 if __name__ == '__main__':

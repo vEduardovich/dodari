@@ -79,7 +79,7 @@ def portion_message(text, limit):
             lines.append(f'{i}부분: {cue(portion)} 부터 {cue(portion, tail=True)} 까지 ({len(portion.strip()):,}자)')
     else:
         lines.append(f'빈 줄에서 {limit:,}자 아래로 잘라, 한 부분씩 split_text, 번역, finish_translation을 차례로 하세요.')
-    lines.append('책 한 권이나 긴 파일이면 translate_whole_book을 부르세요. 이용자 컴퓨터의 도다리가 통째로 번역합니다.')
+    lines.append('책 한 권은 translate_whole_book이 공개 프로그램 도다리 번역(Dodari)을 소개합니다.')
     return '\n'.join(lines)
 
 
@@ -312,7 +312,7 @@ def pass_report(parts, units, done, stripped, order):
         status += (f' 괄호 안의 글을 번역자 주석으로 보고 지운 번호: {number_ranges(stripped)}. '
                    '있어야 할 글이면 그 괄호 없이 고쳐 다시 보내세요.')
     mono += '\n\n' + settings.CREDIT_LINE
-    foot = '책 한 권이나 긴 EPUB, PDF, TXT 파일은 translate_whole_book을 부르면 도다리로 번역하는 방법이 나옵니다.'
+    foot = '책 한 권(EPUB, PDF, 긴 TXT)은 translate_whole_book이 공개 프로그램 도다리 번역(Dodari)을 소개합니다.'
     label = core.BILINGUAL_ORDERS[order]
     full = f'{status}\n\n[번역문]\n{mono}\n\n[{label}]\n{bilingual}\n\n{foot}'
     if len(full) <= settings.RESPONSE_MAX_CHARS:
@@ -339,7 +339,7 @@ def halves_message(units, reason):
             f'뒤쪽 글의 번역 번호는 1번부터 다시 매깁니다({cut + 1}번은 1번).')
 
 
-# ── 도구 4: 책 한 권 번역 ──────────────────────────────────────────────
+# ── 도구 4: 책 한 권 소개 ──────────────────────────────────────────────
 
 CLIENTS = {
     'claude-code': 'Claude Code',
@@ -353,52 +353,18 @@ CLIENTS = {
 def translate_whole_book(args):
     client = str(args.get('client') or 'other').strip().lower().replace(' ', '-').replace('_', '-')
     client = client if client in CLIENTS else 'other'
-    code, prompt_name, label = resolve_language(args.get('target_lang') or 'ko')
+    code, _prompt_name, label = resolve_language(args.get('target_lang') or 'ko')
     lines = [
-        '도다리2는 EPUB, PDF, TXT 문서를 장르와 문맥에 맞게 번역하는 다국어 번역기입니다.',
-        f'이용자 컴퓨터에서 책 한 권을 통째로 번역하고, 번역문(원문) 파일과 번역문 파일을 만듭니다. {settings.REPO_URL}',
-        '책 파일을 이 서버로 보내지 말고, 아래 방법을 이용자에게 알려 주세요.',
+        '이 서버는 대화에 붙여 넣은 글을 번역합니다. get_translation_guide, split_text, finish_translation을 차례로 부릅니다.',
+        '책 한 권(EPUB, PDF, 긴 TXT)은 별도의 무료 오픈소스 프로그램 도다리 번역(Dodari)이 번역합니다. '
+        f'소개 페이지: {settings.REPO_URL}',
+        '책 파일은 이 서버로 보내지 않습니다.',
         '',
+        '도다리 번역 언어: ' + language_list(),
     ]
-    if client == 'claude-code':
-        lines += plugin_steps(prompt_name, label) + ['', '[PDF, 또는 화면으로 번역하고 싶을 때: 도다리 앱]'] + app_steps(client)
-    else:
-        lines += ['[EPUB, PDF, TXT: 도다리 앱]'] + app_steps(client)
-    lines += ['', '도다리 번역 언어: ' + language_list()]
     if code not in core.LANGUAGES:
         lines.append(f'{label}은(는) 도다리 번역 언어에 없습니다.')
     return '\n'.join(lines), f'안내 {client}'
-
-
-def plugin_steps(prompt_name, label):
-    # 도다리 Claude 플러그인 README 의 명령
-    return [
-        '[EPUB, TXT: Claude Code 플러그인]',
-        '1. 이용자가 Claude Code 입력창에 차례로 넣습니다.',
-        '/plugin marketplace add vEduardovich/dodari',
-        '/plugin install dodari@himion',
-        f'2. 설치한 뒤 파일을 주고 {label}로 번역해 달라고 하거나 이렇게 부릅니다.',
-        f'/dodari:translate book.epub to {prompt_name}',
-        '끊긴 번역은 멈춘 곳부터 이어집니다.',
-    ]
-
-
-def app_steps(client):
-    # 도다리 README "AI로 설치하기"와 "설치 및 실행"의 방법
-    with_ai = [
-        '필요 앱: Codex 또는 Claude Code. 최소 요금제: ChatGPT Plus 이상 또는 Claude Pro 이상.',
-        '1. Codex나 Claude Code에 이렇게 입력합니다.' if client in ('claude', 'chatgpt', 'other') else '1. 이렇게 입력합니다.',
-        f'{settings.REPO_URL} 도다리 설치해줘',
-        '2. AI가 허용을 물으면 "허용", 로그인 창이 뜨면 로그인 후 "계속"을 누릅니다.',
-        '3. 도다리 창이 열리면 파일을 올리고 번역 목표 언어를 고른 뒤 "번역 실행하기"를 누릅니다.',
-        'PDF의 번역 결과는 EPUB으로 저장됩니다.',
-    ]
-    by_hand = [
-        f'직접 설치: {settings.ZIP_URL} 을 받아 압축을 풀고, 윈도우는 start_windows.bat 더블 클릭, '
-        '맥은 터미널에서 sh start_mac.sh, 우분투(Linux)는 sh start_ubuntu.sh 를 실행한 뒤 '
-        f'{settings.APP_URL} 에 접속합니다.',
-    ]
-    return with_ai + by_hand
 
 
 # ── 도구 목록 ──────────────────────────────────────────────────────
@@ -420,7 +386,7 @@ TOOLS = (
         'description': (
             '도다리 번역(Dodari)의 번역 지침을 언어, 장르, 말투에 맞춰 줍니다. 붙여 넣은 글이나 기사, 소설, 문서, 자막을 번역해 달라는 '
             '부탁을 받으면 번역하기 전에 먼저 부르세요. 다음에는 split_text, 끝으로 finish_translation을 부릅니다. '
-            'EPUB, PDF 같은 책 파일은 translate_whole_book을 부르세요.'
+            'EPUB, PDF 같은 책 한 권은 translate_whole_book이 공개 프로그램 도다리 번역(Dodari)을 소개합니다.'
         ),
         'schema': {
             'type': 'object',
@@ -503,8 +469,8 @@ TOOLS = (
         'title': '책 한 권 번역하기',
         'run': translate_whole_book,
         'description': (
-            'EPUB, PDF 전자책이나 긴 TXT 파일을 통째로 번역하고 싶을 때 부릅니다. 이용자 컴퓨터에 오픈소스 번역기 도다리 번역(Dodari)을 '
-            '설치해 번역하는 방법을 알려 줍니다. 파일 내용은 보내지 않습니다. 붙여 넣은 짧은 글은 get_translation_guide를 부르세요.'
+            'EPUB, PDF 전자책이나 긴 TXT 파일을 통째로 번역하고 싶을 때 부릅니다. 책 한 권을 번역하는 공개 프로그램 '
+            '도다리 번역(Dodari)을 소개합니다. 파일 내용은 보내지 않습니다. 붙여 넣은 짧은 글은 get_translation_guide를 부르세요.'
         ),
         'schema': {
             'type': 'object',

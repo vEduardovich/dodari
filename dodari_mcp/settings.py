@@ -25,7 +25,7 @@ REPORT_MAX_CHARS = 4500
 # 한국어·일본어·중국어는 영어로 옮기면 글자 수가 두 배에서 네 배로 늘어 따로 둔다
 TEXT_MAX_CHARS = {'ko': 3600, 'ja': 3600, 'zh': 2600}
 TEXT_MAX_CHARS_DEFAULT = 7000
-# 이보다 긴 글은 자를 곳을 하나하나 알려 주지 않고 책 번역으로 안내한다
+# 이보다 긴 글은 자를 곳을 하나하나 알려 주지 않고 translate_whole_book으로 안내한다
 PORTION_PLAN_MAX_CHARS = 60000
 # 안내에 싣는 원문 앞뒤 글자 수
 EXCERPT_CHARS = 80
@@ -33,8 +33,6 @@ CUE_CHARS = 30
 
 # ── 도다리 주소 ──
 REPO_URL = 'https://github.com/vEduardovich/dodari'
-ZIP_URL = 'https://github.com/vEduardovich/dodari/archive/refs/heads/main.zip'
-APP_URL = 'http://127.0.0.1:7860'
 
 # ── 번역문 끝에 붙이는 이름 (선장이 정한 문구) ──
 CREDIT_LINE = '도다리 번역'

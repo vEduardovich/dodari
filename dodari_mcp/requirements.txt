@@ -1,4 +1,4 @@
-# mcp 와 그 의존성 고정 버전 (Python 3.12, uv pip compile)
+# Pinned versions of mcp and its dependencies (Python 3.12, uv pip compile)
 annotated-types==0.9.0
 anyio==4.16.0
 attrs==26.1.0

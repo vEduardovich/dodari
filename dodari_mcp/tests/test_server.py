@@ -1,4 +1,4 @@
-"""서버 시험 — 서버를 실제로 띄우고 MCP SDK 클라이언트로 부른다. 실행: python -m unittest discover tests"""
+"""Server tests — start the real server and call it with the MCP SDK client. Run: python -m unittest discover tests"""
 
 import asyncio
 import os
@@ -35,7 +35,7 @@ class ServerTest(unittest.TestCase):
             except OSError:
                 time.sleep(0.1)
         self.stop()
-        raise RuntimeError('서버가 켜지지 않았다')
+        raise RuntimeError('The server did not start')
 
     def tearDown(self):
         self.stop()
@@ -77,10 +77,10 @@ class ServerTest(unittest.TestCase):
             self.assertIsNone(caps.resources)
             self.assertIsNone(caps.prompts)
             self.assertFalse(any(r.is_error for r in results))
-            self.assertTrue(results[2].content[0].text.startswith('통과: 2개 항목'))
+            self.assertTrue(results[2].content[0].text.startswith('Passed: all 2 items'))
         logs = self.stop()
-        self.assertIn('finish_translation · 통과', logs)
-        self.assertIn('완료 · 도다리 MCP', logs)
+        self.assertIn('finish_translation · passed', logs)
+        self.assertIn('done · Dodari MCP', logs)
         self.assertEqual(self.proc.returncode, 0)
         for word in ('Zebrafish', '제브라피시', 'never stop'):
             self.assertNotIn(word, logs)

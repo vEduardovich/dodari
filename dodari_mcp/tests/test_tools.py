@@ -1,4 +1,4 @@
-"""도구 입구 시험 — 서버를 띄우지 않고 부른다. 실행: python -m unittest discover tests"""
+"""Tool entry tests — called without starting the server. Run: python -m unittest discover tests"""
 
 import sys
 import unittest
@@ -36,7 +36,7 @@ class GuideTest(unittest.TestCase):
         glossary = {f'Name {i}': f'이름 {i}' for i in range(5000)}
         text = tools.get_translation_guide({'target_lang': 'ko', 'genre': 'literature', 'glossary': glossary})[0]
         self.assertLessEqual(len(text), settings.RESPONSE_MAX_CHARS)
-        self.assertLess(text.index('[말투 tone]'), text.index('"Name 0"'))
+        self.assertLess(text.index('[tone]'), text.index('"Name 0"'))
 
     def test_other_language_passes(self):
         self.assertIn('into Spanish.', tools.get_translation_guide({'target_lang': 'Spanish'})[0])
@@ -45,12 +45,12 @@ class GuideTest(unittest.TestCase):
 class SplitTest(unittest.TestCase):
     def test_numbers(self):
         text = tools.split_text({'text': EN})[0]
-        self.assertTrue(text.startswith('전체 4개 항목 가운데 1-4번입니다.'))
+        self.assertTrue(text.startswith('Items 1-4 of 4 in total.'))
         self.assertIn('{"n": 4, "text": "No one answered."}', text)
 
     def test_start(self):
         text = tools.split_text({'text': EN, 'start': 3})[0]
-        self.assertTrue(text.startswith('전체 4개 항목 가운데 3-4번입니다.'))
+        self.assertTrue(text.startswith('Items 3-4 of 4 in total.'))
         self.assertNotIn('"n": 2', text)
         for bad in (5, -1, 'x'):
             with self.assertRaises(tools.InputError):
@@ -60,12 +60,12 @@ class SplitTest(unittest.TestCase):
         text = 'a\n\n' * 2300
         first = tools.split_text({'text': text})[0]
         self.assertLessEqual(len(first), settings.RESPONSE_MAX_CHARS)
-        self.assertRegex(first.splitlines()[0], r'start=\d+을 넣어')
+        self.assertRegex(first.splitlines()[0], r'same text and start=\d+\.')
 
     def test_long_text_gets_portions(self):
         text = ('한국어 문단입니다. ' * 40 + '\n\n') * 30
         reply = tools.split_text({'text': text})[0]
-        self.assertIn('3,600자까지', reply)
+        self.assertIn('up to 3,600 characters are accepted at a time', reply)
         portions = core.pack(tools.text_pieces(text, 3600), 3600)
         self.assertEqual(''.join(portions), text)
         self.assertLessEqual(max(map(len, portions)), 3600)
@@ -74,38 +74,38 @@ class SplitTest(unittest.TestCase):
 class FinishTest(unittest.TestCase):
     def test_pass_keeps_blank_lines(self):
         text = finish()
-        self.assertTrue(text.startswith('통과: 4개 항목'))
+        self.assertTrue(text.startswith('Passed: all 4 items'))
         mono = EN
         for source, target in zip(core.unit_texts(core.split_parts(EN)), KO):
             mono = mono.replace(source, target)
-        self.assertIn(f'[번역문]\n{mono}\n', text)
-        self.assertIn('[번역문(원문)]\n1장\nChapter 1\n', text)
+        self.assertIn(f'[Translation]\n{mono}\n', text)
+        self.assertIn('[Translation (Original)]\n1장\nChapter 1\n', text)
 
     def test_source_first(self):
-        self.assertIn('[원문(번역문)]\nChapter 1\n1장\n', finish(bilingual_order='source-first'))
+        self.assertIn('[Original (Translation)]\nChapter 1\n1장\n', finish(bilingual_order='source-first'))
 
     def test_missing_empty_duplicate_unknown(self):
         items = [{'n': 1, 'text': '1장'}, {'n': 1, 'text': '1장'}, {'n': 3, 'text': ' '}, {'n': 4, 'text': '끝'}, {'n': 9, 'text': 'x'}]
         text = finish(translations=items)
-        self.assertTrue(text.startswith('고칠 번호: 1-3 (전체 4개 가운데 3개)'))
-        self.assertIn('1번: 같은 번호가 두 번 왔습니다.', text)
-        self.assertIn('2번: 번역이 오지 않았습니다. 원문: It was a bright cold day in April.', text)
-        self.assertIn('3번: 비어 있습니다.', text)
-        self.assertIn('없는 번호: 9.', text)
+        self.assertTrue(text.startswith('Numbers to fix: 1-3 (3 of 4)'))
+        self.assertIn('Item 1: The same number came twice.', text)
+        self.assertIn('Item 2: No translation was sent. Source: It was a bright cold day in April.', text)
+        self.assertIn('Item 3: It is empty.', text)
+        self.assertIn('Numbers that do not exist: 9.', text)
 
     def test_note_filter_is_reported(self):
         text = finish(translations=numbered(KO[:3] + ['(위 문장과 연결됨)']))
-        self.assertTrue(text.startswith('고칠 번호: 4 '))
-        self.assertIn('4번: 괄호 안의 글을 번역자 주석으로 보고 지워', text)
+        self.assertTrue(text.startswith('Numbers to fix: 4 '))
+        self.assertIn("Item 4: The text in parentheses was taken as a translator's note and removed", text)
         text = finish(translations=numbered(KO[:3] + ['아무도 대답하지 않았다. (위 문장과 연결됨)']))
-        self.assertIn('번역자 주석으로 보고 지운 번호: 4.', text)
+        self.assertIn("translator's note and removed: 4.", text)
         self.assertNotIn('연결됨', text)
 
     def test_plain_strings(self):
-        self.assertTrue(finish(translations=KO).startswith('통과'))
+        self.assertTrue(finish(translations=KO).startswith('Passed'))
         with self.assertRaises(tools.InputError) as caught:
             finish(translations=KO[:3])
-        self.assertIn('받은 번역은 3개입니다.', str(caught.exception))
+        self.assertIn('Received 3 translations.', str(caught.exception))
 
     def test_long_results_stay_under_limit(self):
         source = 'Word ' * 30 + '\n\n'
@@ -118,8 +118,8 @@ class FinishTest(unittest.TestCase):
 
 
 class BookTest(unittest.TestCase):
-    # 커넥터 심사 기준 — 프로그램을 깔거나 실행하게 하는 말을 도구의 답과 설명에 넣지 않는다
-    BANNED = ('/plugin', 'marketplace', 'install', '설치', '.zip', 'start_', '허용', '로그인', 'himion.com')
+    # Connector review rule — tool answers and descriptions carry no words that have the user install or run a program
+    BANNED = ('/plugin', 'marketplace', 'install', '설치', '.zip', 'start_', '허용', '로그인', 'permission', 'login', 'log in', 'sign in', 'himion.com')
 
     def assert_clean(self, text):
         for word in self.BANNED:
@@ -131,18 +131,18 @@ class BookTest(unittest.TestCase):
         text = answers.pop()
         self.assert_clean(text)
         self.assertIn('https://github.com/vEduardovich/dodari', text)
-        self.assertIn('도다리 번역', text)
+        self.assertIn('Dodari Translator', text)
         self.assertIn(tools.language_list(), text)
 
     def test_unlisted_language_is_told(self):
         text = tools.translate_whole_book({'client': 'other', 'target_lang': 'Spanish'})[0]
         self.assert_clean(text)
-        self.assertIn('Spanish은(는) 도다리 번역 언어에 없습니다.', text)
+        self.assertIn('Spanish is not among the Dodari Translator languages.', text)
 
     def test_descriptions_and_instructions(self):
         self.assert_clean(server.INSTRUCTIONS)
         for tool in tools.TOOLS:
-            self.assertIn('도다리 번역', tool['description'])
+            self.assertIn('Dodari Translator', tool['description'])
             self.assert_clean(tool['title'] + tool['description'] + str(tool['schema']))
 
     def test_other_tools_point_here_cleanly(self):

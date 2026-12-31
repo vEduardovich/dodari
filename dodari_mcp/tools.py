@@ -407,10 +407,8 @@ TOOLS = (
         'title': 'Get translation guide',
         'run': get_translation_guide,
         'description': (
-            "Gives Dodari Translator's translation guide for the language, genre and tone. When asked to translate "
-            'pasted text, an article, a novel, a document or subtitles, call this first, before translating. '
-            'Next call split_text, and finally finish_translation. For a whole book such as an EPUB or PDF, '
-            'translate_whole_book introduces the open-source program Dodari Translator.'
+            "Returns Dodari Translator's translation guide for the target language, genre and tone, for pasted text "
+            'such as an article, a novel, a document or subtitles.'
         ),
         'schema': {
             'type': 'object',
@@ -444,9 +442,7 @@ TOOLS = (
         'title': 'Split text',
         'run': split_text,
         'description': (
-            'Splits the text into numbered items the way Dodari Translator does. Call it right before translating, '
-            'so that no paragraph is left out. Translate every item it returns following the guide from '
-            'get_translation_guide, then send them to finish_translation. '
+            'Splits the text into numbered items the way Dodari Translator does, so that no paragraph is left out. '
             f'Takes up to {settings.TEXT_MAX_CHARS_DEFAULT:,} characters at a time '
             f'({settings.TEXT_MAX_CHARS["ko"]:,} for Korean and Japanese, {settings.TEXT_MAX_CHARS["zh"]:,} for Chinese); '
             'for longer text it tells where to cut.'
@@ -469,8 +465,8 @@ TOOLS = (
         'title': 'Finish translation',
         'run': finish_translation,
         'description': (
-            "Checks the translation with Dodari Translator's checks and builds the finished version. Call it after "
-            "translating every item from split_text. If any item is missing, empty or only a translator's note, it "
+            "Checks a translation item by item with Dodari Translator's checks and builds the finished version. "
+            "If any item is missing, empty or only a translator's note, it "
             "tells the numbers to fix. When everything passes, it returns the translation with the source's blank "
             'lines kept, and a version with the source placed alongside it.'
         ),
@@ -502,9 +498,8 @@ TOOLS = (
         'title': 'Translate a whole book',
         'run': translate_whole_book,
         'description': (
-            'Call this to translate a whole EPUB or PDF e-book or a long TXT file. Introduces the open-source program '
-            'Dodari Translator, which translates a whole book. File contents are not sent. For short pasted text, '
-            'call get_translation_guide.'
+            'Describes Dodari Translator, the open-source program that translates a whole EPUB or PDF e-book or a '
+            'long TXT file, and gives its page. File contents are not sent.'
         ),
         'schema': {
             'type': 'object',
